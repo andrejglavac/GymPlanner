@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="sl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Gym Poligon Planner</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- React in ReactDOM iz CDN (brez Node.js) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <!-- Babel za JSX v brskalniku -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: #ffffff;
+      }
+      #root {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+      .title {
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 10px;
+      }
+      .input {
+        display: block;
+        border: 1px solid #888;
+        padding: 5px;
+        margin: 5px 0 10px 0;
+        border-radius: 4px;
+        width: 120px;
+      }
+      .input-small {
+        border: 1px solid #888;
+        padding: 5px;
+        border-radius: 4px;
+        width: 60px;
+        text-align: center;
+      }
+      .item-row {
+        display: flex;
+        align-items: center;
+        margin: 4px 0;
+        gap: 8px;
+      }
+      .svg-wrapper {
+        margin-top: 20px;
+        border: 1px solid #888;
+        display: inline-block;
+        max-width: 100%;
+        overflow: auto;
+      }
+      label {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const EQUIPMENTS = {
+        cone: { label: "Stožec", size_m: 0.3, color: "orange" },
+        bench: { label: "Klop", size_m: 1.5, color: "brown" },
+        mat: { label: "Blazina", size_m: 2.0, color: "skyblue" },
+        rope: { label: "Kolebnica", size_m: 1.0, color: "green" },
+      };
+
+      const SCALE = 30; // px na meter
+
+      function App() {
+        const [widthM, setWidthM] = React.useState(12);
+        const [heightM, setHeightM] = React.useState(8);
+        const [items, setItems] = React.useState([
+          { type: "cone", count: 5 },
+          { type: "bench", count: 2 },
+          { type: "mat", count: 2 },
+          { type: "rope", count: 3 },
+        ]);
+
+        const gymW = widthM * SCALE;
+        const gymH = heightM * SCALE;
+
+        function generateLayout() {
+          const positions = [];
+          let x = 50;
+          let y = 50;
+          const step = 80;
+
+          items.forEach(({ type, count }) => {
+            const eq = EQUIPMENTS[type];
+            for (let i = 0; i < count; i++) {
+              positions.push({ type, x, y, size_m: eq.size_m });
+              x += step;
+              if (x > gymW - 50) {
+                x = 50;
+                y += step;
+              }
+            }
+          });
+
+          return positions;
+        }
+
+        const layout = generateLayout();
+
+        return (
+          <div>
+            <h1 className="title">Gym Poligon Planner (web)</h1>
+
+            <label>
+              Širina (m)
+              <input
+                className="input"
+                type="number"
+                value={widthM}
+                onChange={(e) => setWidthM(Number(e.target.value))}
+              />
+            </label>
+
+            <label>
+              Dolžina (m)
+              <input
+                className="input"
+                type="number"
+                value={heightM}
+                onChange={(e) => setHeightM(Number(e.target.value))}
+              />
+            </label>
+
+            <p style={{ marginTop: 10 }}>Pripomočki:</p>
+            {items.map((it, i) => (
+              <div key={i} className="item-row">
+                <span style={{ flex: 1 }}>{EQUIPMENTS[it.type].label}</span>
+                <input
+                  className="input-small"
+                  type="number"
+                  value={it.count}
+                  onChange={(e) => {
+                    const copy = [...items];
+                    copy[i].count = Number(e.target.value);
+                    setItems(copy);
+                  }}
+                />
+              </div>
+            ))}
+
+            <div className="svg-wrapper">
+              <svg width={gymW} height={gymH}>
+                {/* telovadnica */}
+                <rect
+                  x="0"
+                  y="0"
+                  width={gymW}
+                  height={gymH}
+                  fill="#f0f0f0"
+                  stroke="#333"
+                />
+
+                {/* pripomočki */}
+                {layout.map((p, idx) => {
+                  const eq = EQUIPMENTS[p.type];
+                  const sizePx = p.size_m * SCALE;
+
+                  if (p.type === "cone" || p.type === "rope") {
+                    return (
+                      <g key={idx}>
+                        <circle cx={p.x} cy={p.y} r={sizePx / 2} fill={eq.color} />
+                        <text
+                          x={p.x}
+                          y={p.y + 4}
+                          fontSize={10}
+                          textAnchor="middle"
+                          fill="black"
+                        >
+                          {eq.label[0]}
+                        </text>
+                      </g>
+                    );
+                  }
+
+                  return (
+                    <g key={idx}>
+                      <rect
+                        x={p.x - sizePx / 2}
+                        y={p.y - 10}
+                        width={sizePx}
+                        height={20}
+                        fill={eq.color}
+                      />
+                      <text
+                        x={p.x}
+                        y={p.y + 4}
+                        fontSize={10}
+                        textAnchor="middle"
+                        fill="black"
+                      >
+                        {eq.label[0]}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* dimenzije */}
+                <text x={5} y={15} fontSize={12} fill="black">
+                  {widthM}m × {heightM}m
+                </text>
+              </svg>
+            </div>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
