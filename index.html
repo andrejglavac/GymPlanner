@@ -14,48 +14,126 @@
         margin: 0;
         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
           sans-serif;
-        background: #ffffff;
+        background: #35a4d8;
+        min-height: 100vh;
+        position: relative;
+        color: #ffffff;
       }
+
+      /* Velik GP watermark čez stran */
+      body::before {
+        content: "GP";
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: min(40vw, 40vh);
+        font-weight: 900;
+        color: rgba(20, 15, 13, 0.05);
+        pointer-events: none;
+        z-index: 0;
+      }
+
       #root {
         max-width: 900px;
         margin: 0 auto;
         padding: 20px;
+        position: relative;
+        z-index: 1; /* nad GP ozadjem */
       }
+
+      .card {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 20px;
+        backdrop-filter: blur(4px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      }
+
       .title {
         font-size: 24px;
         font-weight: bold;
         margin-bottom: 10px;
       }
+
+      .subtitle {
+        opacity: 0.9;
+        margin-bottom: 16px;
+      }
+
       .input {
         display: block;
-        border: 1px solid #888;
+        border: 1px solid #cccccc;
         padding: 5px;
-        margin: 5px 0 10px 0;
+        margin: 5px 0 15px 0;
         border-radius: 4px;
         width: 120px;
       }
+
       .input-small {
-        border: 1px solid #888;
+        border: 1px solid #cccccc;
         padding: 5px;
         border-radius: 4px;
         width: 60px;
         text-align: center;
       }
+
       .item-row {
         display: flex;
         align-items: center;
         margin: 4px 0;
         gap: 8px;
       }
+
       .svg-wrapper {
         margin-top: 20px;
         border: 1px solid #888;
         display: inline-block;
         max-width: 100%;
         overflow: auto;
+        background: #f0f0f0;
       }
+
       label {
         display: block;
+      }
+
+      .buttons {
+        margin-top: 16px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: none;
+        background: #00d4ff;
+        color: #000;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn:hover {
+        background: #42e0ff;
+      }
+
+      .btn-secondary {
+        background: transparent;
+        border: 1px solid #ffffffaa;
+        color: #ffffff;
+      }
+
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .summary-list {
+        margin-top: 10px;
+        padding-left: 18px;
+        font-size: 14px;
+        opacity: 0.9;
       }
     </style>
   </head>
@@ -73,6 +151,7 @@
       const SCALE = 30; // px na meter
 
       function App() {
+        const [step, setStep] = React.useState(1); // 1 = vnos, 2 = telovadnica
         const [widthM, setWidthM] = React.useState(12);
         const [heightM, setHeightM] = React.useState(8);
         const [items, setItems] = React.useState([
@@ -108,46 +187,98 @@
 
         const layout = generateLayout();
 
-        return (
-          <div>
-            <h1 className="title">Gym Poligon Planner (web)</h1>
+        // EKRAN 1: vnos podatkov
+        if (step === 1) {
+          return (
+            <div className="card">
+              <h1 className="title">Gym Poligon Planner</h1>
+              <p className="subtitle">
+                1. Vnesi dimenzije telovadnice in število pripomočkov. <br />
+                2. Klikni <b>Prikaži telovadnico</b>, da vidiš postavitev.
+              </p>
 
-            <label>
-              Širina (m)
-              <input
-                className="input"
-                type="number"
-                value={widthM}
-                onChange={(e) => setWidthM(Number(e.target.value))}
-              />
-            </label>
-
-            <label>
-              Dolžina (m)
-              <input
-                className="input"
-                type="number"
-                value={heightM}
-                onChange={(e) => setHeightM(Number(e.target.value))}
-              />
-            </label>
-
-            <p style={{ marginTop: 10 }}>Pripomočki:</p>
-            {items.map((it, i) => (
-              <div key={i} className="item-row">
-                <span style={{ flex: 1 }}>{EQUIPMENTS[it.type].label}</span>
+              <label>
+                Širina (m)
                 <input
-                  className="input-small"
+                  className="input"
                   type="number"
-                  value={it.count}
-                  onChange={(e) => {
-                    const copy = [...items];
-                    copy[i].count = Number(e.target.value);
-                    setItems(copy);
-                  }}
+                  value={widthM}
+                  onChange={(e) =>
+                    setWidthM(Number(e.target.value) || 0)
+                  }
                 />
+              </label>
+
+              <label>
+                Dolžina (m)
+                <input
+                  className="input"
+                  type="number"
+                  value={heightM}
+                  onChange={(e) =>
+                    setHeightM(Number(e.target.value) || 0)
+                  }
+                />
+              </label>
+
+              <p style={{ marginTop: 10 }}>Pripomočki:</p>
+              {items.map((it, i) => (
+                <div key={i} className="item-row">
+                  <span style={{ flex: 1 }}>
+                    {EQUIPMENTS[it.type].label}
+                  </span>
+                  <input
+                    className="input-small"
+                    type="number"
+                    min="0"
+                    value={it.count}
+                    onChange={(e) => {
+                      const copy = [...items];
+                      copy[i].count = Number(e.target.value) || 0;
+                      setItems(copy);
+                    }}
+                  />
+                </div>
+              ))}
+
+              <div className="buttons">
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => setStep(2)}
+                >
+                  Prikaži telovadnico
+                </button>
               </div>
-            ))}
+            </div>
+          );
+        }
+
+        // EKRAN 2: telovadnica
+        return (
+          <div className="card">
+            <h1 className="title">Postavitev telovadnice</h1>
+            <p className="subtitle">
+              Dimenzije: <b>{widthM} m × {heightM} m</b>
+            </p>
+
+            <ul className="summary-list">
+              {items.map((it, i) => (
+                <li key={i}>
+                  {EQUIPMENTS[it.type].label}: <b>{it.count}</b> kos(ov)
+                </li>
+              ))}
+            </ul>
+
+            <div className="buttons">
+              <button
+                className="btn-secondary btn"
+                type="button"
+                onClick={() => setStep(1)}
+              >
+                Nazaj na vnos
+              </button>
+            </div>
 
             <div className="svg-wrapper">
               <svg width={gymW} height={gymH}>
